@@ -1,5 +1,7 @@
 package service;
 
+import listener.ServiceChangeListener;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -7,6 +9,7 @@ public abstract class BaseService<T extends HasId> {
 
     protected List<T> items = new ArrayList<>();
     protected int nextId = 1;
+    private List<ServiceChangeListener> listeners = new ArrayList<>();
 
     protected abstract void setId(T item, int id);
 
@@ -17,6 +20,7 @@ public abstract class BaseService<T extends HasId> {
     public void add(T item) {
         setId(item, nextId++);
         items.add(item);
+        notifyListeners();
     }
 
     public List<T> getAll() {
@@ -31,13 +35,18 @@ public abstract class BaseService<T extends HasId> {
     }
 
     public boolean delete(int id) {
-        return items.removeIf(item -> getId(item) == id);
+        boolean removed = items.removeIf(item -> getId(item) == id);
+        if (removed) {
+            notifyListeners();
+        }
+        return removed;
     }
 
     public void update(T updated) {
         T existing = findById(getId(updated));
         if (existing != null) {
             updateItem(existing, updated);
+            notifyListeners();
         }
     }
 
@@ -47,5 +56,16 @@ public abstract class BaseService<T extends HasId> {
                 .mapToInt(this::getId)
                 .max()
                 .orElse(0) + 1;
+        notifyListeners();
+    }
+
+    public void addListener(ServiceChangeListener listener) {
+        listeners.add(listener);
+    }
+
+    protected void notifyListeners() {
+        for (ServiceChangeListener listener : listeners) {
+            listener.dataChanged();
+        }
     }
 }

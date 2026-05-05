@@ -1,6 +1,8 @@
 package model;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import model.state.OrderState;
+import model.state.OrderStateFactory;
 import service.HasId;
 
 import java.time.LocalDateTime;
@@ -12,6 +14,8 @@ public class Order implements HasId {
     private Customer customer;
     private List<OrderItem> orderItems;
     private OrderStatus orderStatus;
+    @JsonIgnore
+    private OrderState state;
     private LocalDateTime dateCreatedOrder;
     private LocalDateTime latestDataChangesOrder;
 
@@ -43,6 +47,7 @@ public class Order implements HasId {
         this.customer = customer;
         this.orderItems = orderItems;
         this.orderStatus = orderStatus;
+        this.state = new OrderStateFactory().createState(orderStatus);
         this.dateCreatedOrder = dateCreatedOrder;
         this.latestDataChangesOrder = latestDataChangesOrder;
     }
@@ -79,6 +84,7 @@ public class Order implements HasId {
 
     public void setOrderStatus(OrderStatus orderStatus) {
         this.orderStatus = orderStatus;
+        this.state = new OrderStateFactory().createState(orderStatus);
     }
 
     public LocalDateTime getDateCreatedOrder() {
@@ -103,7 +109,15 @@ public class Order implements HasId {
     }
 
     public void setStatus(OrderStatus status) {
+        if (state == null) {
+            state = new OrderStateFactory().createState(orderStatus);
+        }
+        state.changeStatus(this, status);
+    }
+
+    public void setOrderStatusFromState(OrderStatus status) {
         orderStatus = status;
+        state = new OrderStateFactory().createState(status);
         latestDataChangesOrder = LocalDateTime.now();
     }
 

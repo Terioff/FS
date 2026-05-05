@@ -23,12 +23,18 @@ public class OrderService extends BaseService<Order> {
     }
 
     public void deleteOrdersByCustomerId(int customerId) {
-        items.removeIf(order -> order.getCustomer().getId() == customerId);
+        boolean removed = items.removeIf(order -> order.getCustomer().getId() == customerId);
+        if (removed) {
+            notifyListeners();
+        }
     }
 
     public void deleteOrdersByFurnitureId(int furnitureId) {
-        items.removeIf(order -> order.getOrderItems().stream()
+        boolean removed = items.removeIf(order -> order.getOrderItems().stream()
                 .anyMatch(item -> item.getFurniture().getId() == furnitureId));
+        if (removed) {
+            notifyListeners();
+        }
     }
 
     public void createOrder(Order order) {
